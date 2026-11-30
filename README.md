@@ -4,6 +4,9 @@
 
 # G-REDscript Profiler
 
+**Integrated GCO moderator review:** [exact shipped source, owner builds and payload identity](docs/NEXUS-REVIEW.md) · [central review candidate](https://github.com/giorgioherma/Gs-Cyberpunk2077_Optimizations/blob/main/docs/review/NEXUS-REVIEW.md). The standalone/historical descriptions below are not the integrated GCO binary identity.
+
+
 **v1.0.0 — first stable release**
 
 G-REDscript Profiler (GRSP) is a standalone RED4ext profiler for Cyberpunk 2077 REDscript workloads. It measures observed REDscript call-edge activity and produces per-mod, per-function, frame, spike, timeline, and framework-facing reports.
