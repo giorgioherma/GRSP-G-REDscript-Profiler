@@ -1,5 +1,10 @@
 # GRSP latest verified work
 
+## 2026-12-01 — CP2.5 native port candidate (isolated branch)
+
+- Fork from GCO v1.2.7 exact owner-native pin `4df3d5847795ab42b5e6d01b1fc3bbade2000976`, not standalone main. SDK 0.11.2 pinned, typed state callbacks, exact game version and explicit developer gate, compiled layout checks and null/incomplete-hook capture refusal. No measurement/CSV/hot-path rewrite.
+- Private bind metadata and actual hook ABI remain unverified. No live capture, no production promotion. Separate CP2.5 CI packages only the candidate strict-F11 artifact; see [port documentation](CP25-NATIVE-PORT.md).
+
 ## 2026-11-16 — callback reuse native instrumentation CI #23 SUCCESS
 
 - GRSP independent [native CI #23](https://github.com/giorgioherma/GRSP-G-REDscript-Profiler/actions/runs/43861198409), exact run `43861198409`, source `03542a8ebea04803d84afc20534b01f7246c0b0f`, **both jobs SUCCESS** (source Python contracts, actual Rust tests/cargo check and release `gco_explicit_f11` DLL build, PE writer markers, checksum and provenance). Artifact `GRSP-native-callback-instrumentation-03542a8ebea04803d84afc20534b01f7246c0b0f` (330,136 bytes), verified nonexpired with source/run identity.

@@ -6,7 +6,7 @@
   "data_folder": "G-REDscript-Profiler",
   "capture_title_file": "CaptureTitle.txt",
   "measurement_basis": "Exact observed InvokeStatic/InvokeVirtual call-edge profiler derived from the proven Alpha measurement core",
-  "red4ext_rs_rev": "c44146c",
+  "red4ext_rs_rev": "1ea91e760c0626245449f21e184e9f860b943c48",
   "bind_function_hash": 777921665,
   "required": [
     "Cyberpunk 2077",
@@ -103,11 +103,20 @@
     "total_specific_profiler_variant": false,
     "orchestration_and_correlation_belong_to_total": true
   },
-  "release_channel": "stable",
+  "release_channel": "experimental-cp25",
   "manager_ui": {
     "visual_contract": "matches G-CET v1.0.0 dark cyan/magenta shell wherever REDscript lifecycle permits",
     "status_contract": "white prose; green/yellow/red semantic markers only",
     "action_contract": "disabled gray; enabled forward actions cyan; enabled restore magenta",
     "dialogs": "dark themed dialogs retaining standard Windows information/warning/error/question icons"
+  },
+  "experimental_runtime_target": {
+    "game": "2.5",
+    "game_file_version": "3.0.88.46235",
+    "red4ext": "1.31.0",
+    "sdk_revision": "5246e659d783e5834cc08a90e56c8932c9ed3449",
+    "runtime_validated": false,
+    "private_bind_layout_verified": false,
+    "developer_opt_in_required": true
   }
 }

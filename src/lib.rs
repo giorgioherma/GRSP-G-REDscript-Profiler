@@ -21,13 +21,25 @@ use red4ext_rs::types::{
     StackFrame,
 };
 use red4ext_rs::{
-    GameApp, Plugin, PluginOps, SdkEnv, SemVer, StateListener, StateType, U16CStr, VoidPtr,
+    GameApp, Plugin, PluginOps, SdkEnv, SemVer, StateHandlerResult, StateListener, StateType, U16CStr, VoidPtr,
     addr_hashes, export_plugin_symbols, hooks, wcstr,
 };
 use static_assertions::const_assert_eq;
 
 mod callback_pressure;
 mod proxy_attribution;
+mod cp25_compat;
+
+// Compiled SDK/operand layout checks; these are not a live-engine ABI proof.
+const_assert_eq!(mem::size_of::<StackFrame>(), 0xA8);
+const_assert_eq!(mem::size_of::<Function>(), 0xF0);
+const_assert_eq!(mem::size_of::<InvokeStatic>(), 14);
+const_assert_eq!(mem::size_of::<InvokeVirtual>(), 14);
+const_assert_eq!(mem::offset_of!(InvokeStatic, func), 4);
+const_assert_eq!(mem::offset_of!(InvokeVirtual, name), 4);
+const_assert_eq!(InvokeStatic::OPCODE, 36);
+const_assert_eq!(InvokeVirtual::OPCODE, 37);
+const_assert_eq!(OPCODE_SIZE, 1);
 
 const BIND_FUNCTION_HASH: u32 = 777_921_665;
 const VK_F11: i32 = 0x7A;
@@ -427,10 +439,20 @@ impl Plugin for GRedscriptProfiler {
     const NAME: &'static U16CStr = wcstr!("G-REDscript-Profiler");
     const VERSION: SemVer = SemVer::new(1, 0, 0);
 
-    fn on_init(env: &SdkEnv) {
+    fn on_load(env: &SdkEnv) {
+        // This is a developer-only candidate: no engine hooks on an unknown build
+        // or without an explicit local opt-in for the still-unverified private ABI.
+        if let Err(reason) = cp25_compat::admit() {
+            env.warn(format!("[GRSP CP2.5] disabled: {reason}"));
+            return;
+        }
         init_qpc();
 
         let bind_function_addr = addr_hashes::resolve(BIND_FUNCTION_HASH);
+        if bind_function_addr == 0 {
+            env.error("[GRSP CP2.5] bind-function address unresolved; capture disabled");
+            return;
+        }
         let bind_ok = unsafe {
             env.attach_hook(
                 BIND_FUNCTION,
@@ -445,23 +467,23 @@ impl Plugin for GRedscriptProfiler {
             if bind_ok { "OK" } else { "FAILED" }
         ));
 
-        env.add_listener(
+        if !bind_ok {
+            env.error("[GRSP CP2.5] bind hook unavailable; capture disabled");
+            return;
+        }
+        let init_ok = env.add_listener(
             StateType::Initialization,
             StateListener::default().with_on_exit(on_app_init),
         );
+        if !init_ok {
+            env.error("[GRSP CP2.5] initialization listener unavailable; capture disabled");
+            return;
+        }
 
-        // red4ext-rs rev c44146c models GameState callbacks as void, while the
-        // current RED4ext runtime uses the modern bool-returning callback ABI.
-        // Keep the proven red4ext-rs revision for the VM hook layouts, but pass a
-        // bool-returning Running::OnUpdate callback through the pointer slot.
-        let frame_cb: unsafe extern "C" fn(&GameApp) = unsafe {
-            mem::transmute(
-                on_running_update_compat as unsafe extern "C" fn(&GameApp) -> bool
-            )
-        };
+        // red4ext-rs 0.11.2 supplies the actual return-valued state API.
         let frame_ok = env.add_listener(
             StateType::Running,
-            StateListener::default().with_on_update(frame_cb),
+            StateListener::default().with_on_update(on_running_update_compat),
         );
         FRAME_LISTENER_OK.store(frame_ok, Ordering::Release);
 
@@ -477,19 +499,31 @@ impl Plugin for GRedscriptProfiler {
     }
 }
 
-unsafe extern "C" fn on_app_init(_app: &GameApp) {
-    let handlers = addr_hashes::resolve(addr_hashes::OpcodeHandlers)
-        as *const unsafe extern "C" fn(
-            i: *mut IScriptable,
-            f: *mut StackFrame,
-            a3: VoidPtr,
-            a4: VoidPtr,
-        );
-
-    let invoke_static_handler = unsafe { *handlers.add(InvokeStatic::OPCODE.into()) };
-    let invoke_virtual_handler = unsafe { *handlers.add(InvokeVirtual::OPCODE.into()) };
-
+unsafe extern "C" fn on_app_init(_app: &GameApp) -> StateHandlerResult {
     let env = GRedscriptProfiler::env();
+    if !BIND_HOOK_OK.load(Ordering::Acquire) || !FRAME_LISTENER_OK.load(Ordering::Acquire) {
+        env.error("[GRSP CP2.5] required bind/frame registration failed; capture disabled");
+        return StateHandlerResult::Finished;
+    }
+
+    // Nullable function pointers permit a null-table-entry check without
+    // constructing an invalid Rust function pointer. Live table identity and
+    // private bind metadata still require controlled game validation.
+    type OpcodeHandler = unsafe extern "C" fn(*mut IScriptable, *mut StackFrame, VoidPtr, VoidPtr);
+    let handlers = addr_hashes::resolve(addr_hashes::OpcodeHandlers)
+        as *const Option<OpcodeHandler>;
+    if handlers.is_null() {
+        env.error("[GRSP CP2.5] opcode table unresolved; capture disabled");
+        return StateHandlerResult::Finished;
+    }
+    let Some(invoke_static_handler) = (unsafe { *handlers.add(InvokeStatic::OPCODE.into()) }) else {
+        env.error("[GRSP CP2.5] InvokeStatic entry missing; capture disabled");
+        return StateHandlerResult::Finished;
+    };
+    let Some(invoke_virtual_handler) = (unsafe { *handlers.add(InvokeVirtual::OPCODE.into()) }) else {
+        env.error("[GRSP CP2.5] InvokeVirtual entry missing; capture disabled");
+        return StateHandlerResult::Finished;
+    };
 
     let static_ok = unsafe {
         env.attach_hook(
@@ -515,13 +549,18 @@ unsafe extern "C" fn on_app_init(_app: &GameApp) {
         if virtual_ok { "OK" } else { "FAILED" }
     ));
 
+    if !static_ok || !virtual_ok {
+        env.error("[GRSP CP2.5] incomplete VM hook attachment; capture disabled");
+        return StateHandlerResult::Finished;
+    }
     PROFILE_STATE.store(STATE_PAUSED, Ordering::Release);
     clear_stale_results();
     let _ = write_status_file();
     start_control_thread();
+    StateHandlerResult::Finished
 }
 
-unsafe extern "C" fn on_running_update_compat(_app: &GameApp) -> bool {
+unsafe extern "C" fn on_running_update_compat(_app: &GameApp) -> StateHandlerResult {
     if PROFILE_STATE.load(Ordering::Acquire) == STATE_RECORDING {
         let end_qpc = qpc_now();
         let frame_id = FRAME_ID.fetch_add(1, Ordering::AcqRel);
@@ -538,12 +577,11 @@ unsafe extern "C" fn on_running_update_compat(_app: &GameApp) -> bool {
         FRAME_CALLBACKS.fetch_add(1, Ordering::Relaxed);
     }
 
-    // Current RED4ext semantics: false keeps OnUpdate active. Running ignores
-    // completion anyway, but returning false is the conservative choice.
-    false
+    // Running retains the original false/continue semantics.
+    StateHandlerResult::Running
 }
 
-unsafe extern "C" fn on_shutdown(_app: &GameApp) {
+unsafe extern "C" fn on_shutdown(_app: &GameApp) -> StateHandlerResult {
     // Standalone compatibility: a crash/shutdown can still export diagnostics.
     // In the GCO opt-in native variant, ONLY explicit completed F11 can seal
     // capture evidence; no implicit shutdown, crash or partial capture.
@@ -551,6 +589,7 @@ unsafe extern "C" fn on_shutdown(_app: &GameApp) {
     if PROFILE_STATE.load(Ordering::Acquire) == STATE_RECORDING {
         finish_capture_internal(false, 1_000);
     }
+    StateHandlerResult::Finished
 }
 
 unsafe extern "C" fn on_bind_function(
@@ -3925,7 +3964,11 @@ struct FunctionInfo {
     source_line: u32,
 }
 
+// Preserve donor layout pending actual CP2.5 compiler-binding verification.
 const_assert_eq!(mem::size_of::<FunctionInfo>(), 208);
+const_assert_eq!(mem::offset_of!(FunctionInfo, func), 24);
+const_assert_eq!(mem::offset_of!(FunctionInfo, source_info), 192);
+const_assert_eq!(mem::offset_of!(FunctionInfo, source_line), 200);
 
 #[repr(C)]
 struct SourceFileInfo {
@@ -3939,6 +3982,7 @@ struct SourceFileInfo {
 }
 
 const_assert_eq!(mem::size_of::<SourceFileInfo>(), 72);
+const_assert_eq!(mem::offset_of!(SourceFileInfo, path), 40);
 
 #[cfg(test)]
 mod hook_bookkeeping_safety_tests {
