@@ -3,6 +3,7 @@
 ## 2026-12-01 — CP2.5 native port candidate (isolated branch)
 
 - Fork from GCO v1.2.7 exact owner-native pin `4df3d5847795ab42b5e6d01b1fc3bbade2000976`, not standalone main. SDK 0.11.2 pinned, typed state callbacks, exact game version and explicit developer gate, compiled layout checks and null/incomplete-hook capture refusal. No measurement/CSV/hot-path rewrite.
+- Follow-up static audit: SDK relocation wrapper terminates on an unresolved hash. Replaced only startup resolution with direct RED4ext exported zero-return lookup and prechecked the name pool and VM table. No change to measured callbacks. Initial CI #1 passed Python source tests but was in progress before correction; replacement CI is authoritative.
 - Private bind metadata and actual hook ABI remain unverified. No live capture, no production promotion. Separate CP2.5 CI packages only the candidate strict-F11 artifact; see [port documentation](CP25-NATIVE-PORT.md).
 
 ## 2026-11-16 — callback reuse native instrumentation CI #23 SUCCESS

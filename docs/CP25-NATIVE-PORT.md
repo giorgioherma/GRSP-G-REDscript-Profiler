@@ -6,7 +6,7 @@ Developer-only branch `dev/cp25-native-port`; forked from the actual GCO v1.2.7 
 
 - Pin red4ext-rs 0.11.2 `1ea91e760c0626245449f21e184e9f860b943c48` (its SDK submodule is `5246e659d783e5834cc08a90e56c8932c9ed3449`). Prefer this first CP2.5-compatible release over the broader 0.12.0 dependency update. Migrate Plugin::on_init to on_load and all state callbacks to typed StateHandlerResult. Preserve running false/continue and strict F11 completion.
 - Compiler asserts StackFrame 0xA8, Function 0xF0, existing 14-byte InvokeStatic/Virtual operands and opcode identities 36/37. SDK retains code at offset 0, function at offset 8, fullName at offset 8. This proves compiled shapes only; it is not native disassembly or live validation.
-- Keep existing three VM hook targets and original measurement, attribution, aggregation, CSV writers and hot paths unchanged. Refuse capture on unresolved/null targets or incomplete hook registration.
+- Keep existing three VM hook targets and original measurement, attribution, aggregation, CSV writers and hot paths unchanged. Refuse capture on unresolved/null targets or incomplete hook registration. Use RED4ext's exported zero-returning `RED4ext_ResolveAddress` for startup lookups, not the SDK wrapper that terminates the game on a missing hash; precheck the name pool dependency before binding.
 - Startup gate checks exact executable file version 3.0.88.46235 per upstream SDK and requires explicit local opt-in. No unapproved execution on 2.31 or other builds.
 - **Unverified blocker:** custom FunctionInfo/SourceFileInfo donor sizes and offsets are retained; they are not established by the public SDK. Binding hash 777921665, signature, private metadata, opcode table and VM call semantics must be checked against the actual 2.5 executable before enabling the candidate. A nonzero address is not proof. Extra 2.5 call-map/redirect state and in-game mod reload require separate validation. A successful CI is not runtime compatibility.
 
@@ -19,6 +19,8 @@ Sources:
 - https://github.com/jac3km4/red4ext-rs/tree/1ea91e760c0626245449f21e184e9f860b943c48
 - https://github.com/wopss/RED4ext.SDK/tree/5246e659d783e5834cc08a90e56c8932c9ed3449
 - https://github.com/jac3km4/redscript/pull/202
+- https://github.com/wopss/RED4ext/blob/v1.31.0/src/dll/Addresses.cpp
+- https://github.com/wopss/RED4ext.SDK/blob/5246e659d783e5834cc08a90e56c8932c9ed3449/include/RED4ext/Relocation-inl.hpp
 
 ## Next gate: controlled game proof
 

@@ -24,10 +24,14 @@ class CP25PortContract(unittest.TestCase):
         start = self.src.index("fn on_load(env: &SdkEnv)")
         end = self.src.index("unsafe extern \"C\" fn on_app_init", start)
         load = self.src[start:end]
-        self.assertLess(load.index("cp25_compat::admit()"), load.index("addr_hashes::resolve(BIND_FUNCTION_HASH)"))
+        self.assertLess(load.index("cp25_compat::admit()"), load.index("cp25_compat::try_resolve(BIND_FUNCTION_HASH)"))
         self.assertLess(load.index("bind_function_addr == 0"), load.index("env.attach_hook("))
         self.assertIn("FILE_VERSION_LS: u32 = (88 << 16) | 46235", self.guard)
         self.assertIn("I_ACCEPT_UNVERIFIED_CP25_ABI", self.guard)
+        self.assertIn("RED4ext_ResolveAddress", self.guard)
+        self.assertNotIn("addr_hashes::resolve(", self.src)
+        self.assertLess(load.index("try_resolve(addr_hashes::CNamePool_Get)"), load.index("env.attach_hook("))
+        self.assertLess(load.index("try_resolve(addr_hashes::OpcodeHandlers)"), load.index("env.attach_hook("))
         init = self.src[end:self.src.index("fn on_running_update_compat", end)]
         self.assertLess(init.index("handlers.is_null()"), init.index("*handlers.add("))
         self.assertLess(init.index("if !static_ok || !virtual_ok"), init.index("start_control_thread()"))

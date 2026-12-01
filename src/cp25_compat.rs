@@ -1,5 +1,5 @@
 //! CP2.5 developer-only startup admission. No VM hook or per-call work here.
-use std::{env, ffi::c_void, fs, os::windows::ffi::OsStrExt, path::Path, ptr};
+use std::{env, ffi::c_void, fs, mem, os::windows::ffi::OsStrExt, path::Path, ptr};
 
 // RED4ext.SDK 5246e659, Api/v1/Runtime.hpp: 2.50 = 3.0.88.46235.
 // This exact file version is narrower than a generic "2.5 or later" gate.
@@ -14,6 +14,28 @@ unsafe extern "system" {
     fn GetFileVersionInfoSizeW(filename: *const u16, handle: *mut u32) -> u32;
     fn GetFileVersionInfoW(filename: *const u16, handle: u32, length: u32, data: *mut c_void) -> i32;
     fn VerQueryValueW(block: *const c_void, subblock: *const u16, value: *mut *mut c_void, length: *mut u32) -> i32;
+}
+
+#[link(name = "kernel32")]
+unsafe extern "system" {
+    fn GetModuleHandleW(name: *const u16) -> *mut c_void;
+    fn GetProcAddress(module: *mut c_void, name: *const u8) -> *mut c_void;
+}
+
+/// RED4ext's own exported lookup returns zero for an unknown hash.
+/// Unlike SDK UniversalRelocBase::Resolve it does not terminate the game.
+pub(crate) fn try_resolve(hash: u32) -> usize {
+    let name: Vec<u16> = "RED4ext.dll".encode_utf16().chain([0]).collect();
+    let module = unsafe { GetModuleHandleW(name.as_ptr()) };
+    if module.is_null() {
+        return 0;
+    }
+    let export = unsafe { GetProcAddress(module, b"RED4ext_ResolveAddress\0".as_ptr()) };
+    if export.is_null() {
+        return 0;
+    }
+    let resolve: unsafe extern "C" fn(u32) -> usize = unsafe { mem::transmute(export) };
+    unsafe { resolve(hash) }
 }
 
 fn matches_game_version(signature: u32, ms: u32, ls: u32) -> bool {

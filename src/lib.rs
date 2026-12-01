@@ -448,9 +448,18 @@ impl Plugin for GRedscriptProfiler {
         }
         init_qpc();
 
-        let bind_function_addr = addr_hashes::resolve(BIND_FUNCTION_HASH);
+        let bind_function_addr = cp25_compat::try_resolve(BIND_FUNCTION_HASH);
         if bind_function_addr == 0 {
             env.error("[GRSP CP2.5] bind-function address unresolved; capture disabled");
+            return;
+        }
+        // CName::as_str() reaches the SDK name pool resolver, which aborts
+        // on a missing hash. Check that dependency and the VM table before
+        // attaching even the startup metadata hook.
+        if cp25_compat::try_resolve(addr_hashes::CNamePool_Get) == 0
+            || cp25_compat::try_resolve(addr_hashes::OpcodeHandlers) == 0
+        {
+            env.error("[GRSP CP2.5] name pool or opcode table unresolved; capture disabled");
             return;
         }
         let bind_ok = unsafe {
@@ -510,7 +519,7 @@ unsafe extern "C" fn on_app_init(_app: &GameApp) -> StateHandlerResult {
     // constructing an invalid Rust function pointer. Live table identity and
     // private bind metadata still require controlled game validation.
     type OpcodeHandler = unsafe extern "C" fn(*mut IScriptable, *mut StackFrame, VoidPtr, VoidPtr);
-    let handlers = addr_hashes::resolve(addr_hashes::OpcodeHandlers)
+    let handlers = cp25_compat::try_resolve(addr_hashes::OpcodeHandlers)
         as *const Option<OpcodeHandler>;
     if handlers.is_null() {
         env.error("[GRSP CP2.5] opcode table unresolved; capture disabled");
