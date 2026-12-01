@@ -7,6 +7,6 @@
 - No new GRSP assignment from current CET Project A. See [CURRENT-TASK](../CURRENT-TASK.md). This documentation reset leaves all code, tests, native pins and releases untouched. [Original rules and full evidence ledger](history/2026-11-26-documentation-reset/) retained exactly.
 
 
-## Nexus moderator review preparation — 2026-11-30
+## Distribution provenance — 2026-11-30
 
-Added [component review entry point](NEXUS-REVIEW.md) and README link to the exact GCO v1.2.7 #1165 archive, distinguishing historical/standalone package identity from integrated producer source and binaries. Documentation only; no native, managed, framework, version, stable release or CI trigger changes. The GCO-owned archive audit is separate; no submission or safety approval claimed.
+Added [component build provenance](BUILD-PROVENANCE.md) and README link to the exact GCO v1.2.7 #1165 archive, distinguishing historical/standalone package identity from integrated producer source and binaries. Documentation only; no native, managed, framework, version, stable release or CI trigger changes. The GCO-owned archive audit is separate; no runtime safety approval claimed.

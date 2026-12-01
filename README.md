@@ -4,7 +4,7 @@
 
 # G-REDscript Profiler
 
-**Integrated GCO moderator review:** [exact shipped source, owner builds and payload identity](docs/NEXUS-REVIEW.md) · [central review candidate](https://github.com/giorgioherma/Gs-Cyberpunk2077_Optimizations/blob/main/docs/review/NEXUS-REVIEW.md). The standalone/historical descriptions below are not the integrated GCO binary identity.
+**Integrated GCO build provenance:** [exact shipped source, owner builds and payload identity](docs/BUILD-PROVENANCE.md) · [integrated build record](https://github.com/giorgioherma/Gs-Cyberpunk2077_Optimizations/blob/main/docs/distribution/BUILD-PROVENANCE.md). The standalone/historical descriptions below are not the integrated GCO binary identity.
 
 
 **v1.0.0 — first stable release**
