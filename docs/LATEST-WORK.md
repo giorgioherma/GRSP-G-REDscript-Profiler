@@ -1,5 +1,10 @@
 # GRSP latest verified work
 
+## 2026-12-01 — CP2.5 opcode ABI static verification and CI #3 source success
+
+- Exact supplied game PE confirms registration slots 36/37 and original handlers RVA 0x278B18/0x1B8CBC. Both use 14-byte operands, four incoming arguments and frame.code advanced by one opcode byte before entry. Existing GRSP measurement decode does not require modification. Full evidence and controlled runtime checklist added to CP25-NATIVE-PORT.md.
+- CI #3 run 46671245330, source 78b7a041022189079acc75c30f4cb0d09606e5a2: source-contract job SUCCESS (normal/strict F11 Rust compile/tests and Python contracts); release job in progress at last observation. This follow-up only changes documentation, no new CI requested. Live game test still pending.
+
 ## 2026-12-01 — CP2.5 native port candidate (isolated branch)
 
 - Fork from GCO v1.2.7 exact owner-native pin `4df3d5847795ab42b5e6d01b1fc3bbade2000976`, not standalone main. SDK 0.11.2 pinned, typed state callbacks, exact game version and explicit developer gate, compiled layout checks and null/incomplete-hook capture refusal. No measurement/CSV/hot-path rewrite.
