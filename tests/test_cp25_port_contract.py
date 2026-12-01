@@ -37,6 +37,24 @@ class CP25PortContract(unittest.TestCase):
         self.assertLess(init.index("if !static_ok || !virtual_ok"), init.index("start_control_thread()"))
         self.assertEqual(self.src.count("env.attach_hook("), 3)
 
+    def test_private_layout_from_exact_game_image(self):
+        for token in ("mem::size_of::<FunctionInfo>(), 0x150",
+                      "mem::offset_of!(FunctionInfo, func), 0x40",
+                      "mem::offset_of!(FunctionInfo, source_info), 0x140",
+                      "mem::offset_of!(FunctionInfo, source_line), 0x148",
+                      "mem::size_of::<SourceFileInfo>(), 0x70",
+                      "mem::offset_of!(SourceFileInfo, path), 0x50",
+                      "matches_function_definition(info.vft as usize)",
+                      "matches_source_definition(source.vft as usize)"):
+            self.assertIn(token, self.src)
+        for token in ("d36e74c47592e9c656ae250078cb40b2be63c782af5bfbeff2280d43e653fab4", "verify_game_hash(&exe)?",
+                      "Some(0x6bc254)", "Some(0x3b3bd30)", "Some(0x4f292c)",
+                      "FUNCTION_DEFINITION_VFT_RVA: usize = 0x358b808",
+                      "SOURCE_DEFINITION_VFT_RVA: usize = 0x3077170"):
+            self.assertIn(token, self.guard)
+        self.assertIn("windows-2022", self.ci)
+        self.assertNotIn("windows-latest", self.ci)
+
     def test_isolated_ci_and_honest_provenance(self):
         self.assertIn("dev/cp25-native-port", self.ci)
         self.assertIn("GRSP-CP25-EXPERIMENTAL-", self.ci)

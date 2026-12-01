@@ -609,15 +609,23 @@ unsafe extern "C" fn on_bind_function(
 ) -> bool {
     let ret = unsafe { cb(this, info, arg) };
 
-    let Some(info) = (unsafe { info.as_ref() }) else {
-        return ret;
-    };
-    if info.func.is_null() || info.source_info.is_null() {
+    // Failed or redirected/unrecognized definitions are not attributable.
+    // These private object shapes were established on the pinned 2.5 PE,
+    // not inferred from the public CBaseFunction SDK layout.
+    if !ret || info.is_null() {
         return ret;
     }
-
-    let func = unsafe { &*info.func };
+    let info = unsafe { &*info };
+    if !cp25_compat::matches_function_definition(info.vft as usize)
+        || info.func.is_null() || info.source_info.is_null()
+    {
+        return ret;
+    }
     let source = unsafe { &*info.source_info };
+    if !cp25_compat::matches_source_definition(source.vft as usize) {
+        return ret;
+    }
+    let func = unsafe { &*info.func };
     let source_path = source.path.to_string_lossy().into_owned();
     let function = function_name(func);
     let owner = owner_from_path(&source_path);
@@ -3962,36 +3970,33 @@ fn csv(s: &str) -> String {
     format!("\"{}\"", escaped)
 }
 
+// CP2.5 private definitions, established from the supplied exact game PE.
+// Only fields read by the bind hook are modeled. See CP25-NATIVE-PORT.md.
 #[repr(C)]
 struct FunctionInfo {
     vft: VoidPtr,
-    name: CName,
-    unk: u64,
-    func: *mut Function,
-    padding: [u8; 160],
-    source_info: *mut SourceFileInfo,
-    source_line: u32,
+    _prefix: [u8; 0x38],
+    func: *mut Function,                 // 0x40
+    _middle: [u8; 0xf8],
+    source_info: *mut SourceFileInfo,    // 0x140
+    source_line: u32,                    // 0x148
 }
 
-// Preserve donor layout pending actual CP2.5 compiler-binding verification.
-const_assert_eq!(mem::size_of::<FunctionInfo>(), 208);
-const_assert_eq!(mem::offset_of!(FunctionInfo, func), 24);
-const_assert_eq!(mem::offset_of!(FunctionInfo, source_info), 192);
-const_assert_eq!(mem::offset_of!(FunctionInfo, source_line), 200);
+const_assert_eq!(mem::size_of::<FunctionInfo>(), 0x150);
+const_assert_eq!(mem::offset_of!(FunctionInfo, func), 0x40);
+const_assert_eq!(mem::offset_of!(FunctionInfo, source_info), 0x140);
+const_assert_eq!(mem::offset_of!(FunctionInfo, source_line), 0x148);
 
 #[repr(C)]
 struct SourceFileInfo {
-    vfs: VoidPtr,
-    name: CName,
-    unk: u64,
-    crc: u32,
-    index: u32,
-    path_hash: u32,
-    path: RedString,
+    vft: VoidPtr,
+    _prefix: [u8; 0x48],
+    path: RedString,                     // 0x50
 }
 
-const_assert_eq!(mem::size_of::<SourceFileInfo>(), 72);
-const_assert_eq!(mem::offset_of!(SourceFileInfo, path), 40);
+const_assert_eq!(mem::size_of::<RedString>(), 0x20);
+const_assert_eq!(mem::size_of::<SourceFileInfo>(), 0x70);
+const_assert_eq!(mem::offset_of!(SourceFileInfo, path), 0x50);
 
 #[cfg(test)]
 mod hook_bookkeeping_safety_tests {

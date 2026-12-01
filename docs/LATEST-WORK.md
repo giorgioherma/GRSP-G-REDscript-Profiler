@@ -4,7 +4,8 @@
 
 - Fork from GCO v1.2.7 exact owner-native pin `4df3d5847795ab42b5e6d01b1fc3bbade2000976`, not standalone main. SDK 0.11.2 pinned, typed state callbacks, exact game version and explicit developer gate, compiled layout checks and null/incomplete-hook capture refusal. No measurement/CSV/hot-path rewrite.
 - Follow-up static audit: SDK relocation wrapper terminates on an unresolved hash. Replaced only startup resolution with direct RED4ext exported zero-return lookup and prechecked the name pool and VM table. No change to measured callbacks. Initial CI #1 passed Python source tests but was in progress before correction; replacement CI is authoritative.
-- Private bind metadata and actual hook ABI remain unverified. No live capture, no production promotion. Separate CP2.5 CI packages only the candidate strict-F11 artifact; see [port documentation](CP25-NATIVE-PORT.md).
+- Owner-supplied CP2.5 executable and address map examined statically; corrected private FunctionInfo 0x150 (+0x40 function/+0x140 source/+0x148 line) and SourceFileInfo 0x70 (+0x50 path), confirmed with engine serialization/destruction and binder caller. Exact PE SHA/RVA/vtable admission added. No hot-path opcode measurement rewrite, no third-party binaries committed. CI #2 failed in dependency bindgen before GRSP compilation (Clang 20 versus MSVC 14.52 requiring Clang 22); isolated CI now pins Windows 2022. See CP25-NATIVE-PORT.md for exact evidence.
+- Private bind metadata is statically established for the supplied executable; live hook ABI, runtime opcode entries, source attribution and gameplay remain unverified. No live capture, no production promotion. Separate CP2.5 CI packages only the candidate strict-F11 artifact; see [port documentation](CP25-NATIVE-PORT.md).
 
 ## 2026-11-16 — callback reuse native instrumentation CI #23 SUCCESS
 

@@ -28,7 +28,7 @@ concurrency:
 jobs:
   source-contracts:
     if: github.ref == 'refs/heads/dev/cp25-native-port'
-    runs-on: windows-latest
+    runs-on: windows-2022
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
@@ -57,7 +57,7 @@ jobs:
     # GCO consumes only this SHA-verified artifact: no GCO native Rust build.
     if: github.ref == 'refs/heads/dev/cp25-native-port'
     needs: source-contracts
-    runs-on: windows-latest
+    runs-on: windows-2022
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
@@ -98,6 +98,9 @@ jobs:
             sdkRevision='5246e659d783e5834cc08a90e56c8932c9ed3449'
             runtimeValidated=$false
             privateBindLayoutVerified=$false
+            privateBindLayoutStaticProof=$true
+            targetExecutableSha256='d36e74c47592e9c656ae250078cb40b2be63c782af5bfbeff2280d43e653fab4'
+            targetAddressMapSha256='eab304f38074145ab5ef53e2aa741576ba00674138761fafff23252005948fd4'
             optInRequired=$true
             sourceCommit=$source
             dllSha256=$digest

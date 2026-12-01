@@ -16,6 +16,7 @@ gco_explicit_f11 = []
 [dependencies]
 parking_lot = "0.12"
 static_assertions = "1"
+sha2 = "0.10"
 red4ext-rs = { git = "https://github.com/jac3km4/red4ext-rs", rev = "1ea91e760c0626245449f21e184e9f860b943c48" }
 
 [profile.release]

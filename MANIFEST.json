@@ -117,6 +117,9 @@
     "sdk_revision": "5246e659d783e5834cc08a90e56c8932c9ed3449",
     "runtime_validated": false,
     "private_bind_layout_verified": false,
-    "developer_opt_in_required": true
+    "developer_opt_in_required": true,
+    "executable_sha256": "d36e74c47592e9c656ae250078cb40b2be63c782af5bfbeff2280d43e653fab4",
+    "address_map_sha256": "eab304f38074145ab5ef53e2aa741576ba00674138761fafff23252005948fd4",
+    "private_bind_layout_static_proof": true
   }
 }

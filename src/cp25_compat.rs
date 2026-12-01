@@ -1,5 +1,6 @@
 //! CP2.5 developer-only startup admission. No VM hook or per-call work here.
-use std::{env, ffi::c_void, fs, mem, os::windows::ffi::OsStrExt, path::Path, ptr};
+use std::{env, ffi::c_void, fs, io::Read, mem, os::windows::ffi::OsStrExt, path::Path, ptr, sync::atomic::{AtomicUsize, Ordering}};
+use sha2::{Digest, Sha256};
 
 // RED4ext.SDK 5246e659, Api/v1/Runtime.hpp: 2.50 = 3.0.88.46235.
 // This exact file version is narrower than a generic "2.5 or later" gate.
@@ -8,6 +9,48 @@ const FILE_VERSION_LS: u32 = (88 << 16) | 46235;
 const FIXED_INFO_SIGNATURE: u32 = 0xFEEF04BD;
 const MARKER: &str = "CP25-EXPERIMENTAL-ALLOW.txt";
 const ACK: &str = "I_ACCEPT_UNVERIFIED_CP25_ABI";
+// Exact supplied executable, static private-layout evidence is scoped to it.
+const GAME_SHA256: &str = "d36e74c47592e9c656ae250078cb40b2be63c782af5bfbeff2280d43e653fab4";
+const FUNCTION_DEFINITION_VFT_RVA: usize = 0x358b808;
+const SOURCE_DEFINITION_VFT_RVA: usize = 0x3077170;
+static GAME_BASE: AtomicUsize = AtomicUsize::new(0);
+
+fn expected_rva(hash: u32) -> Option<usize> {
+    match hash {
+        777_921_665 => Some(0x6bc254), // private bind function, .text
+        0x39532858 => Some(0x3b3bd30), // opcode table, .data (runtime initialized)
+        0x68df07dc => Some(0x4f292c), // CNamePool_Get, .text
+        _ => None,
+    }
+}
+
+fn matches_rva(address: usize, rva: usize) -> bool {
+    let base = GAME_BASE.load(Ordering::Acquire);
+    base != 0 && base.checked_add(rva) == Some(address)
+}
+
+pub(crate) fn matches_function_definition(vft: usize) -> bool {
+    matches_rva(vft, FUNCTION_DEFINITION_VFT_RVA)
+}
+
+pub(crate) fn matches_source_definition(vft: usize) -> bool {
+    matches_rva(vft, SOURCE_DEFINITION_VFT_RVA)
+}
+
+fn verify_game_hash(exe: &Path) -> Result<(), &'static str> {
+    let mut file = fs::File::open(exe).map_err(|_| "cannot open exact game executable for hash")?;
+    let mut digest = Sha256::new();
+    let mut buffer = [0u8; 64 * 1024];
+    loop {
+        let n = file.read(&mut buffer).map_err(|_| "cannot read game executable for hash")?;
+        if n == 0 { break; }
+        digest.update(&buffer[..n]);
+    }
+    if format!("{:x}", digest.finalize()) != GAME_SHA256 {
+        return Err("unsupported executable SHA-256; private layouts are not proven for this image");
+    }
+    Ok(())
+}
 
 #[link(name = "version")]
 unsafe extern "system" {
@@ -35,7 +78,13 @@ pub(crate) fn try_resolve(hash: u32) -> usize {
         return 0;
     }
     let resolve: unsafe extern "C" fn(u32) -> usize = unsafe { mem::transmute(export) };
-    unsafe { resolve(hash) }
+    let address = unsafe { resolve(hash) };
+    // These three private/native targets must match the supplied address map,
+    // not merely resolve to a nonzero pointer in another executable build.
+    match expected_rva(hash) {
+        Some(rva) if matches_rva(address, rva) => address,
+        _ => 0,
+    }
 }
 
 fn matches_game_version(signature: u32, ms: u32, ls: u32) -> bool {
@@ -91,12 +140,26 @@ pub(crate) fn admit() -> Result<(), &'static str> {
     if contents.trim() != ACK {
         return Err("developer opt-in marker does not acknowledge the unverified ABI");
     }
+    verify_game_hash(&exe)?;
+    let base = unsafe { GetModuleHandleW(ptr::null()) } as usize;
+    if base == 0 {
+        return Err("cannot identify game module base");
+    }
+    GAME_BASE.store(base, Ordering::Release);
     Ok(())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn exact_address_map_rvas() {
+        assert_eq!(expected_rva(777_921_665), Some(0x6bc254));
+        assert_eq!(expected_rva(0x39532858), Some(0x3b3bd30));
+        assert_eq!(expected_rva(0x68df07dc), Some(0x4f292c));
+        assert_eq!(expected_rva(0), None);
+    }
+
     #[test]
     fn exact_game_version_only() {
         assert!(matches_game_version(FIXED_INFO_SIGNATURE, FILE_VERSION_MS, FILE_VERSION_LS));
