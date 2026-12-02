@@ -35,6 +35,10 @@ If a request involves **REDscript Resolver, R0–R10, R4/R5, generic optimizatio
 - Maintain the independent `.github/workflows/native-instrumentation.yml` source/native build path on `dev/native-instrumentation` for profiler changes. **Crash safety:** never add unmanaged pointer dereferences, additional VM hooks or allocations/re-entrant mutable state inside the measured opcode path without strict proof and regression tests. Do not rebuild GRSP's native DLL in GCO or silently republish the stable standalone release. The GRSP managed Resolver CI has been **removed** after the successful GCO-local source/contract/real-stack migration.
 - Preserve standalone GRSP optional CapFrameX compatibility; GCO consumes real PresentMon and must not fake CapFrameX data or add CET/GRSP CPU as a total.
 
+## CP2.5 isolated branch CI discipline
+
+On `dev/cp25-native-port`, batch changes and run `CI-CP25.txt` explicitly: first line `test` (cheap offline/source contracts) or `build` (full native checks and DLL), second line unique request ID. Never edit the trigger for routine commits. Preserve the existing validated artifact and avoid unnecessary Windows builds. Use `tools/validate_cp25_capture.py` for supplied captures; never equate offline integrity with gameplay proof. Other branches retain their existing policy.
+
 ## Progress and verification
 
 - Update `docs/LATEST-WORK.md` and relevant native handoffs after actual profiler changes; update GCO's REDscript handoff/progress for evidence-interface changes. Keep concrete branches, commits, CI status, untested gameplay, ownership and blockers.

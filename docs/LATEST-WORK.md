@@ -1,5 +1,10 @@
 # GRSP latest verified work
 
+## 2026-12-02 — explicit CP2.5 CI requests and offline capture validation
+
+- `CI-CP25.txt` is the sole push trigger for the isolated CP2.5 workflow. `test` is Linux source/capture contracts only; `build` adds one Windows owner-native test/check/release job, avoiding repeated dependency resolution. Initial test request is intentional; existing green native artifact remains canonical for live testing.
+- Added `tools/validate_cp25_capture.py` and synthetic positive/negative capture-contract cases. No engine hook, output schema, or production workflow changes. CI test and actual-capture replay still require verification at this commit.
+
 ## 2026-12-02 — first positive Cyberpunk 2.5 runtime capture
 
 - [CI #3](https://github.com/giorgioherma/GRSP-G-REDscript-Profiler/actions/runs/46671245330) GREEN 2/2; native source `78b7a041022189079acc75c30f4cb0d09606e5a2`, [artifact 15502940319](https://github.com/giorgioherma/GRSP-G-REDscript-Profiler/actions/runs/46671245330/artifacts/15502940319). User supplied `Capture_0001_UNLABELED_1796177007418.zip` after installing the test candidate. Archive does not independently attest the loaded DLL hash.

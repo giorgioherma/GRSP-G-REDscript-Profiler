@@ -55,6 +55,17 @@ class CP25PortContract(unittest.TestCase):
         self.assertIn("windows-2022", self.ci)
         self.assertNotIn("windows-latest", self.ci)
 
+    def test_explicit_ci_request_only(self):
+        trigger = self.ci.split("on:\n", 1)[1].split("\npermissions:", 1)[0]
+        self.assertIn("branches: [ 'dev/cp25-native-port' ]", trigger)
+        self.assertEqual([x.strip() for x in trigger.splitlines() if x.strip().startswith("- ")],
+                         ["- 'CI-CP25.txt'"])
+        self.assertNotIn("workflow_dispatch:", trigger)
+        self.assertIn("needs.source-contracts.outputs.mode == 'build'", self.ci)
+        self.assertIn("runs-on: ubuntu-latest", self.ci)
+        self.assertEqual(self.ci.count("cargo generate-lockfile"), 1)
+        self.assertIn("cancel-in-progress: false", self.ci)
+
     def test_isolated_ci_and_honest_provenance(self):
         self.assertIn("dev/cp25-native-port", self.ci)
         self.assertIn("GRSP-CP25-EXPERIMENTAL-", self.ci)

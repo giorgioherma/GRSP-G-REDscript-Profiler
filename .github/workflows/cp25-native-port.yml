@@ -1,69 +1,67 @@
 name: GRSP CP2.5 native port CI
 
-# Independent of GCO and the public GRSP release workflow. Follow the CET
-# split: GRSP source contracts and source-owned native DLL build remain here,
-# independent from the GCO integration/packaging workflow.
+# Explicit request only. Source, tests, documentation and workflow edits do
+# not run CI unless the request file is changed in the same push.
 on:
   push:
     branches: [ 'dev/cp25-native-port' ]
     paths:
-      - '.github/workflows/cp25-native-port.yml'
-      - 'src/cp25_compat.rs'
-      - 'tests/test_cp25_port_contract.py'
-      - 'src/lib.rs'
-      - 'src/callback_pressure.rs'
-      - 'src/proxy_attribution.rs'
-      - 'Cargo.toml'
-      - 'tests/test_callback_instrumentation_contract.py'
-      - 'tests/test_proxy_attribution_contract.py'
-  workflow_dispatch:
+      - 'CI-CP25.txt'
 
 permissions:
   contents: read
 
 concurrency:
   group: grsp-cp25-native-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   source-contracts:
     if: github.ref == 'refs/heads/dev/cp25-native-port'
-    runs-on: windows-2022
-    timeout-minutes: 25
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      mode: ${{ steps.request.outputs.mode }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Validate exact source-owned instrumentation and existing F11 lifecycle
+      - name: Read explicit request (test or build)
+        id: request
         run: |
-          python -m unittest discover -s tests -p 'test_callback_instrumentation_contract.py' -v
-          python -m unittest discover -s tests -p 'test_proxy_attribution_contract.py' -v
-          python -m unittest discover -s tests -p 'test_cp25_port_contract.py' -v
-      - uses: dtolnay/rust-toolchain@stable
-      - name: Resolve and lock the same source-owned Rust dependencies
-        run: cargo generate-lockfile
-      - name: Exercise actual Rust callback classification and frame-pressure unit tests
-        run: cargo test --lib --locked
-      - name: Verify native Rust source compiles without optimizer rewrite hooks
-        run: cargo check --locked
-      - name: Verify GCO strict-F11 native variant compiles and tests
-        run: |
-          cargo test --lib --locked --features gco_explicit_f11
-          cargo check --locked --features gco_explicit_f11
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          lines = Path("CI-CP25.txt").read_text(encoding="utf-8").splitlines()
+          if len(lines) != 2 or lines[0] not in ("test", "build") or not lines[1].strip():
+              raise SystemExit("CI-CP25.txt must contain mode test or build, then a unique request ID")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              print("mode=" + lines[0], file=out)
+          PY
+      - name: Source and capture integrity regression contracts
+        run: python -m unittest discover -s tests -p 'test_*.py' -v
 
   native-instrumentation:
-    # Build once at the authoritative GRSP owner on every relevant dev push.
-    # GCO consumes only this SHA-verified artifact: no GCO native Rust build.
-    if: github.ref == 'refs/heads/dev/cp25-native-port'
+    # Full native proof and release build in one Windows job. No repeated
+    # dependency resolution on another runner, no packaging in test mode.
+    if: github.ref == 'refs/heads/dev/cp25-native-port' && needs.source-contracts.outputs.mode == 'build'
     needs: source-contracts
     runs-on: windows-2022
-    timeout-minutes: 40
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-      - name: Resolve source dependencies
+      - name: Resolve source dependencies once
         run: cargo generate-lockfile
+      - name: Standard Rust tests and check
+        run: |
+          cargo test --lib --locked
+          cargo check --locked
+      - name: Strict-F11 Rust tests and check
+        run: |
+          cargo test --lib --locked --features gco_explicit_f11
+          cargo check --locked --features gco_explicit_f11
       - name: Build only source-owner native profiler DLL
         run: cargo build --release --locked --features gco_explicit_f11
       - name: Verify PE DLL, callback evidence outputs and package provenance
