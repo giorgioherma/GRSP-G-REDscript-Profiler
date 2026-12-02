@@ -3,7 +3,7 @@
 ## 2026-12-02 — explicit CP2.5 CI requests and offline capture validation
 
 - `CI-CP25.txt` is the sole push trigger for the isolated CP2.5 workflow. `test` is Linux source/capture contracts only; `build` adds one Windows owner-native test/check/release job, avoiding repeated dependency resolution. Initial test request is intentional; existing green native artifact remains canonical for live testing.
-- Added `tools/validate_cp25_capture.py` and synthetic positive/negative capture-contract cases. No engine hook, output schema, or production workflow changes. CI test and actual-capture replay still require verification at this commit.
+- Added `tools/validate_cp25_capture.py` and synthetic positive/negative capture-contract cases. No engine hook, output schema, or production workflow changes. Verification: [CI #4](https://github.com/giorgioherma/GRSP-G-REDscript-Profiler/actions/runs/46794100943) passed all 23 Python contracts in 0.011 seconds; Windows job skipped as requested by test mode. Exact committed validator blob `b5574cbd5a67fa309d0682369ae7fea2d42a65a3` was independently run locally against both user-supplied raw captures: positive 291 calls (248 static, 43 virtual), 7,247 frames and 0.553600 ms exclusive work passed; first 0-call capture correctly refused by default (exit 1) and accepted solely as EMPTY_DIAGNOSTIC with --allow-empty. No raw capture published. Full revised build-mode execution not yet verified; existing CI #3 DLL remains the live-tested candidate. This documentation-only commit leaves CI-CP25.txt unchanged.
 
 ## 2026-12-02 — first positive Cyberpunk 2.5 runtime capture
 
