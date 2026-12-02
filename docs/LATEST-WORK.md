@@ -1,5 +1,13 @@
 # GRSP latest verified work
 
+## 2026-12-02 — first positive Cyberpunk 2.5 runtime capture
+
+- [CI #3](https://github.com/giorgioherma/GRSP-G-REDscript-Profiler/actions/runs/46671245330) GREEN 2/2; native source `78b7a041022189079acc75c30f4cb0d09606e5a2`, [artifact 15502940319](https://github.com/giorgioherma/GRSP-G-REDscript-Profiler/actions/runs/46671245330/artifacts/15502940319). User supplied `Capture_0001_UNLABELED_1796177007418.zip` after installing the test candidate. Archive does not independently attest the loaded DLL hash.
+- 85.959023 s, 7,247 frame rows, 7,246 frame callbacks, GOOD frame quality, 12/12 shards merged, COMPLETE, F11_STOP flag, START/STOP_REQUEST/QUIESCENT markers and successful CSV dump. No dropped spikes/hot-path rows. All four hook/listener statuses OK.
+- 291 outgoing invoke edges across 14 callsites and three mapped functions of `arasaka_smart_knife/ask_collision.reds`; 248 static (8 named targets, zero unresolved static calls), 43 virtual (named operands; runtime receiver unresolved by design), 56 roots and 235 descendants. Function-map IDs match callsite source IDs; callsite and frame aggregates independently sum to 291 calls and 0.553600 ms exclusive measured work. This is native instrumentation evidence, not proof of exact method-entry counts or all mod execution.
+- Source metadata: MeleeProjectile::AskRepeatedHit line 16 (192 outgoing edges), BaseProjectile::wrapper$209160 line 35 (49), ThrowingMeleeCollisionEvaluator::wrapper$209162 line 44 (50); callsite lines and static/virtual targets are populated. Both native invoke paths and attribution are demonstrated in a real capture. No user paths/raw capture published.
+- Remaining gates: broader mod stack, independent ground-truth probe counts, repeat capture/strict lifecycle and GCO 2.5 integration. Do not equate this narrow live proof with complete compatibility, redirected-definition coverage or performance improvement. No production changes or CI requested.
+
 ## 2026-12-01 — CP2.5 opcode ABI static verification and CI #3 source success
 
 - Exact supplied game PE confirms registration slots 36/37 and original handlers RVA 0x278B18/0x1B8CBC. Both use 14-byte operands, four incoming arguments and frame.code advanced by one opcode byte before entry. Existing GRSP measurement decode does not require modification. Full evidence and controlled runtime checklist added to CP25-NATIVE-PORT.md.
