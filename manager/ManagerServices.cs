@@ -13,6 +13,9 @@ internal static class ManagerServices
     public const string DataFolderName = "G-REDscript-Profiler";
     public const string CaptureTitleFileName = "CaptureTitle.txt";
     public const string StateFileName = ".manager_state.json";
+    // This manager belongs only to the isolated CP2.5 development package.
+    public const string Cp25AdmissionFileName = "CP25-EXPERIMENTAL-ALLOW.txt";
+    private const string Cp25AdmissionText = "I_ACCEPT_UNVERIFIED_CP25_ABI";
 
     public static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -85,6 +88,11 @@ internal static class ManagerServices
             {
                 status.State = "MANAGED_DLL_CHANGED";
                 status.Message = "The managed G-REDscript-Profiler.dll changed after installation. Use RESTORE ORIGINAL STATE to clean up this managed installation.";
+            }
+            else if (status.DllMatchesCurrentPackage && !HasCp25Admission(gameRoot))
+            {
+                status.State = "MANAGED_ADMISSION_MISSING";
+                status.Message = "The managed CP2.5 profiler admission file is missing or changed. Restore this installation before installing again.";
             }
             else if (status.DllMatchesCurrentPackage)
             {
@@ -204,6 +212,18 @@ internal static class ManagerServices
             throw new InvalidOperationException("CaptureTitle.txt appeared during installation; refusing to overwrite it.");
 
         CopyFileVerified(PayloadCaptureTitle, titlePath);
+        // The existing journal establishes ownership of the previously empty
+        // directory BEFORE this file is created. No external/manual marker.
+        // Installing the explicit development package requests this native
+        // candidate; its own exact game-image checks remain mandatory.
+        using (var marker = new FileStream(Cp25AdmissionPath(gameRoot),
+                   FileMode.CreateNew, FileAccess.Write, FileShare.None))
+        {
+            marker.Write(Encoding.UTF8.GetBytes(Cp25AdmissionText));
+            marker.Flush(flushToDisk: true);
+        }
+        if (!HasCp25Admission(gameRoot))
+            throw new IOException("CP2.5 managed admission verification failed.");
         Directory.CreateDirectory(NativeResultsPath(gameRoot));
 
         return new InstallResult("installed", target, dataDir, dllHash);
@@ -555,6 +575,23 @@ internal static class ManagerServices
 
     public static string NativeResultsPath(string gameRoot) =>
         Path.Combine(DataDirectory(gameRoot), "RESULTS");
+
+    private static string Cp25AdmissionPath(string gameRoot) =>
+        Path.Combine(DataDirectory(gameRoot), Cp25AdmissionFileName);
+
+    private static bool HasCp25Admission(string gameRoot)
+    {
+        try
+        {
+            var path = Cp25AdmissionPath(gameRoot);
+            return File.Exists(path) && new FileInfo(path).Length == Cp25AdmissionText.Length &&
+                File.ReadAllText(path, Encoding.UTF8) == Cp25AdmissionText;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
 
     public static string CaptureTitlePath(string gameRoot) =>
         Path.Combine(DataDirectory(gameRoot), CaptureTitleFileName);

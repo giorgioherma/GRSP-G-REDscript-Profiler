@@ -66,6 +66,20 @@ class CP25PortContract(unittest.TestCase):
         self.assertEqual(self.ci.count("cargo generate-lockfile"), 1)
         self.assertIn("cancel-in-progress: false", self.ci)
 
+    def test_cp25_manager_owns_admission_marker(self):
+        manager = (ROOT / "manager/ManagerServices.cs").read_text(encoding="utf-8")
+        self.assertIn('Cp25AdmissionFileName = "CP25-EXPERIMENTAL-ALLOW.txt"', manager)
+        self.assertIn('Cp25AdmissionText = "I_ACCEPT_UNVERIFIED_CP25_ABI"', manager)
+        install = manager.split("public static InstallResult Install(string gameRoot)", 1)[1].split("public static InstallResult InstallOrUpdate", 1)[0]
+        self.assertLess(install.index("DirectoryHasEntries(dataDir)"), install.index("SaveState(statePath, state)"))
+        self.assertLess(install.index("SaveState(statePath, state)"), install.index("new FileStream(Cp25AdmissionPath(gameRoot)"))
+        self.assertIn("FileMode.CreateNew", install)
+        self.assertIn("HasCp25Admission(gameRoot)", install)
+        self.assertIn('status.State = "MANAGED_ADMISSION_MISSING"', manager)
+        restore = manager.split("public static string Restore(string gameRoot)", 1)[1]
+        self.assertIn("DeleteDirectoryContentsForce(managedDataDir)", restore)
+        self.assertIn('I_ACCEPT_UNVERIFIED_CP25_ABI', self.guard)
+
     def test_isolated_ci_and_honest_provenance(self):
         self.assertIn("dev/cp25-native-port", self.ci)
         self.assertIn("GRSP-CP25-EXPERIMENTAL-", self.ci)
