@@ -38,6 +38,18 @@ jobs:
           python -m unittest discover -s tests -p 'test_callback_instrumentation_contract.py' -v
           python -m unittest discover -s tests -p 'test_proxy_attribution_contract.py' -v
       - uses: dtolnay/rust-toolchain@stable
+      - name: Install LLVM 22 for the MSVC binding headers
+        shell: pwsh
+        run: |
+          choco install llvm --version=22.1.8 --yes --no-progress
+          $llvmBin = 'C:\Program Files\LLVM\bin'
+          if (!(Test-Path -LiteralPath "$llvmBin\clang.exe")) { throw 'Pinned LLVM clang.exe missing' }
+          $env:PATH = "$llvmBin;$env:PATH"
+          "LIBCLANG_PATH=$llvmBin" | Out-File -FilePath $env:GITHUB_ENV -Append
+          $llvmBin | Out-File -FilePath $env:GITHUB_PATH -Append
+          $version = (clang --version | Select-Object -First 1)
+          Write-Host $version
+          if ($version -notmatch 'version 22\\.') { throw "Expected Clang 22, got: $version" }
       - name: Resolve and lock the same source-owned Rust dependencies
         run: cargo generate-lockfile
       - name: Exercise actual Rust callback classification and frame-pressure unit tests
@@ -59,6 +71,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
+      - name: Install LLVM 22 for the MSVC binding headers
+        shell: pwsh
+        run: |
+          choco install llvm --version=22.1.8 --yes --no-progress
+          $llvmBin = 'C:\Program Files\LLVM\bin'
+          if (!(Test-Path -LiteralPath "$llvmBin\clang.exe")) { throw 'Pinned LLVM clang.exe missing' }
+          $env:PATH = "$llvmBin;$env:PATH"
+          "LIBCLANG_PATH=$llvmBin" | Out-File -FilePath $env:GITHUB_ENV -Append
+          $llvmBin | Out-File -FilePath $env:GITHUB_PATH -Append
+          $version = (clang --version | Select-Object -First 1)
+          Write-Host $version
+          if ($version -notmatch 'version 22\\.') { throw "Expected Clang 22, got: $version" }
       - name: Resolve source dependencies
         run: cargo generate-lockfile
       - name: Build only source-owner native profiler DLL
