@@ -49,7 +49,7 @@ jobs:
           $llvmBin | Out-File -FilePath $env:GITHUB_PATH -Append
           $version = (clang --version | Select-Object -First 1)
           Write-Host $version
-          if ($version -notmatch 'version 22\\.') { throw "Expected Clang 22, got: $version" }
+          if ($version -notmatch 'version 22\.') { throw "Expected Clang 22, got: $version" }
       - name: Resolve and lock the same source-owned Rust dependencies
         run: cargo generate-lockfile
       - name: Exercise actual Rust callback classification and frame-pressure unit tests
@@ -82,7 +82,7 @@ jobs:
           $llvmBin | Out-File -FilePath $env:GITHUB_PATH -Append
           $version = (clang --version | Select-Object -First 1)
           Write-Host $version
-          if ($version -notmatch 'version 22\\.') { throw "Expected Clang 22, got: $version" }
+          if ($version -notmatch 'version 22\.') { throw "Expected Clang 22, got: $version" }
       - name: Resolve source dependencies
         run: cargo generate-lockfile
       - name: Build only source-owner native profiler DLL
