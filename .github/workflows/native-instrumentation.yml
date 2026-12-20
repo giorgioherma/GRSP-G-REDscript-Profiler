@@ -1,6 +1,6 @@
 name: GRSP instrumentation evidence CI
 
-# Independent of GCO and the public GRSP release workflow. Follow the CET
+# Independent of GCO and the public GRSP release workflow. Follow the CET.
 # split: GRSP source contracts and source-owned native DLL build remain here,
 # independent from the GCO integration/packaging workflow.
 on:
