@@ -33,8 +33,6 @@ const BIND_FUNCTION_HASH: u32 = 777_921_665;
 const VK_F11: i32 = 0x7A;
 const HOTKEY_POLL_MS: u64 = 2;
 const SPIKE_THRESHOLD_US: u64 = 1_000;
-const MAX_SPIKE_EVENTS: usize = 100_000;
-const MAX_HOT_PATH_EVENTS: usize = 50_000;
 // Bound runtime proxy-child relationship cardinality per capture/thread.
 const MAX_PROXY_CHILD_KEYS_PER_THREAD: usize = 4096;
 const MAX_PROXY_TARGETS_PER_THREAD: usize = 1024;
@@ -1058,19 +1056,11 @@ fn exit_profiled_call(expected_key: CallsiteKey, end_qpc: u64) {
     if let Some((spike, hot_path)) = sparse_event {
         {
             let mut spikes = SPIKES.write();
-            if spikes.len() < MAX_SPIKE_EVENTS {
-                spikes.push(spike);
-            } else {
-                SPIKES_DROPPED.fetch_add(1, Ordering::Relaxed);
-            }
+            spikes.push(spike);
         }
         {
             let mut paths = HOT_PATHS.write();
-            if paths.len() < MAX_HOT_PATH_EVENTS {
-                paths.push(hot_path);
-            } else {
-                HOT_PATHS_DROPPED.fetch_add(1, Ordering::Relaxed);
-            }
+            paths.push(hot_path);
         }
     }
 }

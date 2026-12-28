@@ -1,5 +1,13 @@
 # GRSP latest verified work
 
+## 2026-12-28 — remove arbitrary sparse-event retention caps (CP2.31 capture correction)
+
+- **Owner decision:** retain all admitted GRSP spike and hot-path events for extended/high-mod-count captures. The 100,000 spike / 50,000 hot-path hard ceilings caused 24,445 hot-path events to be dropped in a real ~9-minute capture; a later GCO Resolver correctly refused incomplete evidence. Do not weaken the Resolver's genuine source-completeness or integrity gates to hide this.
+- **Native-only source correction:** remove only the two fixed retention limits from the existing `SPIKES` and `HOT_PATHS` vector append path. No new storage system, sampling, VM hooks, instrumented behavior, CSV schemas, GCO source selection, capture lifecycle, or standalone main/release changes. The existing dropped counter fields remain in the output schema (zero from this former cap path).
+- **Regression:** extend the existing source-contract tests to ensure both append paths are unconditional and exporters retain full vectors. Existing native owner Windows Rust and Python contracts must pass before any GCO integration. Real gameplay/F11 memory and throughput remain unverified until measured; dynamically growing vectors still require sufficient system memory.
+- **Integration:** only the existing `dev/native-instrumentation` native owner workflow may produce the replacement DLL. The GCO CP2.31 build already imports its latest independently verified native owner artifact. A previous GCO run/archive is immutable and does not become corrected retroactively. Do not publish or install automatically.
+
+
 ## 2026-11-16 — real callback-reuse capture and frame-cap repair
 
 - **Real gameplay evidence:** user supplied `GCO-Capture-16112026_132224.zip` (384.516822 seconds). F11 explicit completion, 12/12 GRSP shards, frame quality GOOD, zero dropped spikes/hotpaths, 11,823 PresentMon frames and successful Restore. The new `Data/Developer/RSP_CallbackReuse.csv` includes 81 named read-like targets, 4,710,077 recorded outgoing read edges across those filtered targets. Actual callback entries, arguments, receiver identity and cache safety remain unknown.

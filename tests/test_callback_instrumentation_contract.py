@@ -51,6 +51,23 @@ class CallbackInstrumentationContract(unittest.TestCase):
         self.assertIn('UNRESOLVED_TARGET_NO_CAUSAL_ATTRIBUTION', self.callback)
         self.assertIn('callback_frame_distribution', self.callback.replace('fn frame_pressure', 'callback_frame_distribution'))
 
+    def test_hot_path_and_spike_retention_does_not_stop_at_event_count_caps(self):
+        # Both event vectors must retain every admitted sparse event; keep
+        # the historical dropped-count output fields for schema compatibility.
+        self.assertNotIn("const MAX_SPIKE_EVENTS", self.native)
+        self.assertNotIn("const MAX_HOT_PATH_EVENTS", self.native)
+        body = self.native.split("if let Some((spike, hot_path)) = sparse_event {", 1)[1].split("\n    }\n}", 1)[0]
+        self.assertIn("spikes.push(spike);", body)
+        self.assertIn("paths.push(hot_path);", body)
+        self.assertNotIn("spikes.len() <", body)
+        self.assertNotIn("paths.len() <", body)
+        self.assertNotIn("SPIKES_DROPPED.fetch_add", body)
+        self.assertNotIn("HOT_PATHS_DROPPED.fetch_add", body)
+        self.assertIn("SPIKES_DROPPED.store(0, Ordering::Relaxed)", self.native)
+        self.assertIn("HOT_PATHS_DROPPED.store(0, Ordering::Relaxed)", self.native)
+        self.assertIn("let mut spikes = SPIKES.read().clone();", self.native)
+        self.assertIn("let mut paths = HOT_PATHS.read().clone();", self.native)
+
     def test_native_package_requires_independent_owner_ci(self):
         self.assertIn('workflow_dispatch:', self.workflow)
         self.assertIn("if: github.ref == 'refs/heads/dev/native-instrumentation'", self.workflow)
